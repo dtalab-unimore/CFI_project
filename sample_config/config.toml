@@ -1,0 +1,14 @@
+[flask]
+secret_key = "[ADD_SECRET_KEY_HERE]"
+openai_api_key = "[ADD_OPENAI_API_KEY_HERE]"
+debug = true
+
+[api]
+url_prefix = "/api"
+model_name = "gpt-6-luna"
+temperature = 1.0
+secret_passcode = "[ADD_SECRET_PASSCODE_HERE]"
+
+[transcribe]
+model_name = "whisper-1"
+temperature = 0.0

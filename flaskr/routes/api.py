@@ -3,7 +3,7 @@ import io
 import os
 import json
 
-from flask import Blueprint, current_app, request, abort, jsonify
+from flask import Blueprint, current_app, request, abort, jsonify, Response
 from werkzeug.utils import secure_filename
 from pathlib import Path
 from ..utils import merge_toml, unescape_unicode, fix_mojibake
@@ -205,6 +205,10 @@ def generate_qa():
 
 @bp.post("/evaluate")
 def evaluate():
+    streaming = request.form.get(
+        "streaming", "false"
+    ).lower() == "true"
+
     if "transcription" not in request.form and "document" not in request.form and "document" not in request.files and "syllabus" not in request.form and "syllabus" not in request.files:
         return bad_request('At least one among "transcription", "document", or "syllabus" needs to be passed to generate the questions')
 
@@ -328,10 +332,54 @@ def evaluate():
         language=language,
         uploaded_file_document=uploaded_file_document,
         uploaded_file_syllabus=uploaded_file_syllabus,
+        streaming=streaming,
     )
+
+    """def sse_event(event_name: str, data: str) -> str:
+        # SSE format: event: <name>\n data: <payload>\n\n
+        # data must not contain raw newlines unless you split into multiple data: lines
+        data = data.replace("\r", "")
+        return f"event: {event_name}\ndata: {data}\n\n"
+
+    def stream():
+        # Kick start (helps some proxies)
+        yield sse_event("token", "")
+
+        # Stream tokens
+        try:
+            for tok in general_feedback_message:
+                # IMPORTANT: ensure tok has no raw newlines in SSE "data:" line
+                # If you need newlines, you can encode them or send multiple data: lines.
+                safe_tok = tok.replace("\n", "\\n")
+                yield sse_event("token", safe_tok)
+
+            yield sse_event("meta", json.dumps({
+                "wrong_answers": wrong_answers,
+                "weak_topics": weak_topics,
+                "next_sys_competency_level": next_sys_competency_level,
+            }, ensure_ascii=False))
+
+            yield sse_event("done", "1")
+        except Exception as e:
+            print(e)
+            yield sse_event("error", "Generation failed")
+        finally:
+            if hasattr(general_feedback_message, "close"):
+                general_feedback_message.close()"""
 
     if general_feedback_message == -1:
         return bad_request("Internal processing error. Please try again later.")
+
+    if streaming:
+        #return stream()
+        return Response(
+            general_feedback_message, #stream(),
+            content_type="text/event-stream; charset=utf-8",
+            headers={
+                "Cache-Control": "no-cache",
+                "X-Accel-Buffering": "no",
+            },
+        )
 
     return jsonify({
         "wrong_answers": wrong_answers,

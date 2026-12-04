@@ -51,7 +51,8 @@ curl -X POST "http://localhost:5000/api/evaluate" \
   -F "transcription=<transcription_example.json" \  
   -F "questions=<questions.json" \  
   -F "user_answers=<user_answers.json" \  
-  -F "correct_answers=<correct_answers.json"  
+  -F "correct_answers=<correct_answers.json" \
+  -F "streaming=true" # optional, default is false
 ```
 
 with `YOUR_PASSCODE` being the `secret_passcode` set in the `API` section of `instance/config.toml`.  

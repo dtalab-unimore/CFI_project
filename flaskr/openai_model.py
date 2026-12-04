@@ -47,11 +47,15 @@ class OpenAIModel(BaseModel):
 
     # @timeout_decorator.timeout(60, timeout_exception=StopIteration)
     def call_gpt(self, messages: list) -> (str, dict):
+        import time
+        time_first = time.time()
+        print(f"HERE: {time_first}", flush=True)
         completion = self.client.chat.completions.create(
                 model=self.model_name,
                 messages=messages,
-                temperature=self.temperature if "5" not in self.model_name else 1.0,
+                temperature=self.temperature if "5" not in self.model_name and "6" not in self.model_name else 1.0,
         )
+        print(f"DONE: {time.time()-time_first}", flush=True)
 
         metadata = {
             "input_tokens": completion.usage.prompt_tokens,
@@ -72,7 +76,10 @@ class OpenAIModel(BaseModel):
         response = text[start:].strip()
         return response
 
-    def query(self, messages: list) -> str:
+    def query(self, messages: list, streaming=False) -> str:
+        if streaming:
+            return self.call_gpt_stream(messages)
+
         for _ in range(self.max_retries):
             try:
                 return self.call_gpt(messages)
@@ -85,7 +92,7 @@ class OpenAIModel(BaseModel):
         stream = self.client.chat.completions.create(
             model=self.model_name,
             messages=messages,
-            temperature=self.temperature if "5" not in self.model_name else 1.0,
+            temperature=self.temperature if "5" not in self.model_name and "6" not in self.model_name else 1.0,
             stream=True,
         )
 
@@ -253,6 +260,7 @@ class OpenAIModel(BaseModel):
             language: str = "it",
             uploaded_file_document: list[FileStorage] = [],
             uploaded_file_syllabus: list[FileStorage] = [],
+            streaming: bool = True
     ):
         attr = {
             "materials": materials,
@@ -360,8 +368,8 @@ class OpenAIModel(BaseModel):
         }]"""
 
         try:
-            response = remove_markdown_syntax(self.query(messages))
+            if streaming:
+                return self.query(messages, streaming=streaming)
+            return remove_markdown_syntax(self.query(messages, streaming=streaming))
         except:
             return -1
-
-        return response
